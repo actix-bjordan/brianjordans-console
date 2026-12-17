@@ -12,6 +12,8 @@ import type { IConstruct } from "constructs";
 export const COMMON_TAGS = {
   /** Everything under the brianjordans.com umbrella, across repositories. */
   Project: "brianjordans",
+  /** Cost allocation key read by the Metacogni console FinOps page. */
+  FinOps: "brianjordans",
   /** The workload itself. */
   Application: "management-console",
   Environment: "production",
@@ -25,6 +27,7 @@ export const COMMON_TAGS = {
 /** The cost allocation keys to activate in Billing. */
 export const COST_ALLOCATION_TAG_KEYS = [
   "Project",
+  "FinOps",
   "Application",
   "Environment",
   "CostCenter",
