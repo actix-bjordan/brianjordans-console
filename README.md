@@ -218,19 +218,26 @@ cd app && npm run dev   # http://localhost:5174
 
 ## Tagging and cost reporting
 
-Every resource carries the tag set in `infra/lib/tags.ts`, applied as a CDK
-aspect so nothing can be missed:
+Every resource carries the tag set in `infra/lib/tags.ts`, which adds the
+Metacogni tagging standard (`infra/lib/tagging.ts`), applied as a CDK aspect so
+nothing can be missed:
 
 | Tag | Value |
 |---|---|
+| `FinOps` | `brianjordans` |
+| `Environment` | `Production` |
+| `Name` | The construct path, e.g. `BrianJordansConsole/ConsoleVpc` |
+| `Component` | `web` (service stack; the VPC is `network` and the logs `monitoring`) or `storage` (foundation; the users table is `database`) |
+| `Owner` | `brian@metacogni.com` |
+| `ManagedBy` | `CDK` |
+| `Repository` | `github.com/actix-bjordan/brianjordans-console` |
+| `DeployedBy` | `manual:npx cdk deploy` |
 | `Project` | `brianjordans` |
 | `Application` | `management-console` |
-| `Environment` | `production` |
-| `Component` | `runtime` (service stack) or `data-and-registry` (foundation) |
 | `CostCenter` | `brianjordans-console` |
-| `Owner` | `contact@brianjordans.com` |
-| `ManagedBy` | `cdk` |
-| `Repository` | `actix-bjordan/brianjordans-console` |
+
+Each stack also has a `DeployedCommit` output with the git commit of its last
+deployment.
 
 The ECS service sets `enableECSManagedTags` and propagates service tags to
 tasks, which is what split cost allocation reports against.

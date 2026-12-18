@@ -11,6 +11,7 @@ import * as route53 from "aws-cdk-lib/aws-route53";
 import * as targets from "aws-cdk-lib/aws-route53-targets";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
+import { applyStandardTags } from "./tags.js";
 
 export interface ConsoleStackProps extends cdk.StackProps {
   domainName: string;
@@ -73,6 +74,7 @@ export class ConsoleStack extends cdk.Stack {
       ],
       restrictDefaultSecurityGroup: true,
     });
+    applyStandardTags(vpc, "network");
 
     const cluster = new ecs.Cluster(this, "ConsoleCluster", {
       vpc,
@@ -83,6 +85,7 @@ export class ConsoleStack extends cdk.Stack {
       retention: logs.RetentionDays.ONE_MONTH,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
+    applyStandardTags(logGroup, "monitoring");
 
     // Created out of band so no secret value ever passes through this
     // repository or a CloudFormation template. See README.

@@ -1,9 +1,12 @@
 import * as cdk from "aws-cdk-lib";
 import { ConsoleStack } from "../lib/console-stack.js";
 import { FoundationStack } from "../lib/foundation-stack.js";
-import { applyStandardTags } from "../lib/tags.js";
+import { applyAppTags, applyStandardTags } from "../lib/tags.js";
+import { recordDeployment } from "../lib/tagging.js";
 
 const app = new cdk.App();
+
+applyAppTags(app);
 
 const env = {
   account: process.env.CDK_DEFAULT_ACCOUNT,
@@ -35,5 +38,8 @@ const consoleStack = new ConsoleStack(app, "BrianJordansConsole", {
 
 // Storage and the image registry outlive any single deployment of the service,
 // so they are billed and reported separately from the running workload.
-applyStandardTags(foundation, "data-and-registry");
-applyStandardTags(consoleStack, "runtime");
+applyStandardTags(foundation, "storage");
+applyStandardTags(foundation.usersTable, "database");
+recordDeployment(foundation);
+applyStandardTags(consoleStack, "web");
+recordDeployment(consoleStack);
