@@ -1,6 +1,6 @@
 // The account's tagging standard (docs/tagging.md). Other CDK repos carry a copy of this file.
 import { execSync } from "node:child_process";
-import { Aspects, CfnOutput, IAspect, Stack, TagManager, Tags } from "aws-cdk-lib";
+import { Aspects, CfnOutput, CfnResource, IAspect, Lazy, Stack, TagManager, Tags } from "aws-cdk-lib";
 import { IConstruct } from "constructs";
 
 export type Environment = "Development" | "Test" | "Staging" | "Production";
@@ -38,7 +38,10 @@ export function applyStandardTags(scope: IConstruct, t: StandardTags) {
   if (t.deployedBy) tags.add("DeployedBy", t.deployedBy);
   if (t.managedBy || scope.node.scope === undefined) tags.add("ManagedBy", t.managedBy ?? "CDK");
   if (t.owner || scope.node.scope === undefined) tags.add("Owner", t.owner ?? OWNER);
-  if (scope.node.scope === undefined) Aspects.of(scope).add(new NameFromPath());
+  if (scope.node.scope === undefined) {
+    Aspects.of(scope).add(new NameFromPath());
+    Aspects.of(scope).add(new TagRawResources());
+  }
 }
 
 /** Names each taggable resource after its construct path, below any Name set explicitly. */
@@ -49,6 +52,31 @@ class NameFromPath implements IAspect {
     // Most tags live on the CloudFormation resource; a few L2s (dynamodb.TableV2) keep their own and render them into replicas.
     const tags = TagManager.isTaggable(node) ? node.tags : TagManager.isTaggableV2(node) ? node.cdkTagManager : undefined;
     tags?.setTag("Name", node.node.path.replace(/\/(Resource|Default)$/, "").slice(0, 255), 10);
+  }
+}
+
+const RAW_TAGGED_TYPES = new Set(["AWS::Lambda::Function", "AWS::IAM::Role"]);
+
+/**
+ * Gives the stack's tags to resources CDK writes as plain CloudFormation (custom resource handlers and
+ * their roles), which Tags.of skips. The tag hook reads only resource-level tags.
+ */
+class TagRawResources implements IAspect {
+  visit(node: IConstruct) {
+    if (!CfnResource.isCfnResource(node) || TagManager.isTaggable(node) || !RAW_TAGGED_TYPES.has(node.cfnResourceType)) return;
+    // Some handlers (S3 bucket notifications) already render their own tags into the properties.
+    if ((node as unknown as { _cfnProperties?: { Tags?: unknown } })._cfnProperties?.Tags !== undefined) return;
+    const stack = Stack.of(node);
+    const name = node.node.path.replace(/\/(Resource|Default)$/, "").slice(0, 255);
+    node.addPropertyOverride(
+      "Tags",
+      Lazy.any({
+        produce: () =>
+          Object.entries({ Name: name, ...stack.tags.tagValues() })
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([Key, Value]) => ({ Key, Value })),
+      }),
+    );
   }
 }
 
